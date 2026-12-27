@@ -1,0 +1,2 @@
+source: https://github.com/TangfanOVO/fanfan-icons @ 5ecb585 (svg/thin, svg/thin-sleep)
+blush paths removed for mask use
