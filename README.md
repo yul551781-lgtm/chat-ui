@@ -22,6 +22,31 @@ python3 -m http.server 8000
 - 主题在设置里换：点左上角的名字。Sky / Savanna / Plain / Ship / Paw / Iris / Deco
 - Ship 的壁纸是 `assets/bg-ship.jpg`，换成同名文件就行
 
+## 换名字和图标
+
+- 名字：`manifest.webmanifest` 里的 `name` 和 `short_name`，加上 `config.js` 里的 `title`
+- 图标：`assets/` 里的 `icon.svg`、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`（安卓会裁成圆的，画面留在中间）和 `icon-180.png`（iPhone 用），换成同名文件
+
+手机浏览器打开以后选「添加到主屏幕」，就会用这里的名字和图标。已经添加过的要删掉重新加一次。
+
+## 放到自己的服务器上
+
+都是静态文件，放进任何网页服务器都能开，不用装东西。Caddy 的例子：
+
+```
+chat.example.com {
+    root * /srv/chat-ui
+    reverse_proxy /api/* 127.0.0.1:8000
+    reverse_proxy /media/* 127.0.0.1:8000
+    file_server
+}
+```
+
+- 只想看样子：中间两行 `reverse_proxy` 不用写，留着演示模式就行
+- 想真的聊天：要自己写一个后端接在 `/api/` 上，见下一节
+- 要用 HTTPS：不然浏览器不给用麦克风和相机
+- 先做好登录再放到公网上，不然谁打开都能看到你的聊天
+
 ## 接后端
 
 把 `config.js` 里的 `demo` 改成 `false`，页面就会去请求同一个地址下的 `api/…`。每个接口要回什么，照 `demo.js` 里的 `GET` 和 `POST` 抄；实时消息走 `api/events`（EventSource），事件有 `msg`、`typing`、`del`、`fav`、`gomoku` 等。
