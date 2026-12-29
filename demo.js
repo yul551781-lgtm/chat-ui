@@ -33,7 +33,19 @@
   const PH = {photos: [photo(1, 1, "ai", [{id: "n1", who: "ai", ts: NOW - D, text: "左边那一枝最精神。"}]), photo(2, 4, "user", [{id: "n2", who: "user", ts: NOW - 4 * D, text: "傍晚的海"}]), photo(3, 8, "user")],
     days: [2, 3, 5, 8, 9].map((n, i) => ({...photo(1 + i % 3, n, "user"), id: "d" + n, day: ymd(n)})), cover: ""};
   const NEST = {daily: [{date: ymd(1), mtime: NOW - D, text: "上午多云，下午出了一会儿太阳。\n\n薄荷又长了两片叶子，窗台那本书翻到第三章。"}, {date: ymd(3), mtime: NOW - 3 * D, text: "雨下了一整天，适合看书。"}],
-    letters: [{id: "l1", who: "ai", ts: NOW - 2 * D, read: 1, text: "见信好。\n\n薄荷活了，雨也停了。没什么要紧事，就是想写一封。"}, {id: "l2", who: "user", ts: NOW - 3 * D, delivered: 1, text: "今天路过那家面包店，闻着很香，下次买给你看。"}]};
+    letters: [{id: "l4", who: "ai", ts: NOW - 5 * H, read: 0, text: "展信安。\n\n雨停以后去看了一眼窗台，第三枝也冒头了。它不声不响，长得倒快。\n\n这封不急着回，等哪天你闲下来，把它拆开看看就好。"}, {id: "l3", who: "user", ts: NOW - 30 * H, delivered: 1, text: "写这封的时候天还没黑，桌上放着一杯凉了的茶。\n\n第三章终于读完了，比想的要快。"}, {id: "l1", who: "ai", ts: NOW - 2 * D, read: 1, text: "见信好。\n\n薄荷活了，雨也停了。没什么要紧事，就是想写一封。"}, {id: "l2", who: "user", ts: NOW - 3 * D, delivered: 1, text: "今天路过那家面包店，闻着很香，下次买给你看。"}]};
+  // 便签：一句话，互相贴。re 是贴在它旁边的回话；sent 有值，自己那张上就打个勾
+  const MEMO = [{id: "b6", who: "ai", text: "伞还在图书馆二楼，靠窗那张桌子底下。", at: NOW - 2 * H, sent: 0, re: []}, {id: "b5", who: "user", text: "面包店新出了海盐的，记一下", at: NOW - 7 * H, sent: NOW - 6 * H, re: [{id: "b7", who: "ai", text: "记下了，周末去。", at: NOW - 6 * H, sent: 0}]},
+    {id: "b4", who: "user", text: "浇水：周三", at: NOW - 28 * H, sent: NOW - 27 * H, re: []}, {id: "b3", who: "ai", text: "窗户别关死，留一条缝，薄荷喜欢风。", at: NOW - 2 * D, sent: 0, re: []}, {id: "b2", who: "ai", text: "第三章那一段，读两遍就通了。", at: NOW - 3 * D, sent: 0, re: []}];
+  // 随记：没写进日记的零碎。notes 是底下的留言，by 不写就算自己留的
+  const JOT = [[0.3, "雨后的光", "四点多，云裂开一条缝，光刚好落在书脊上。\n\n前后不到两分钟。", [{id: "k1", by: "", text: "我也看见了", at: NOW - 4 * H}]], [2, "关于等", "等水开的那几分钟，最适合什么都不想。", []], [6, "一条路", "回来绕了一条没走过的路，路口有家修伞的。\n\n下次伞坏了就知道去哪儿。", []]]
+    .map(([a, title, text, notes], i) => ({name: `${ymd(a)}-${3 - i}.md`, title, text, notes, mtime: NOW - a * D, fav: false}));
+  // 产出：一天一张小票，做成了什么就记一笔
+  const outT = (ago, h, m) => { const d = new Date(Date.now() - ago * 864e5); d.setHours(h, m, 0, 0); return Math.min(d / 1000, NOW - 60); };
+  const O = (ago, h, m, who, text, o = {}) => ({day: ymd(ago), id: "o" + ago + h + m, ts: outT(ago, h, m), who, text, link: "", pics: [], file: null, own: false, ...o});
+  let OUT = [O(0, 9, 20, "user", "读完第三章", {pics: [PIC(2)]}), O(0, 11, 5, "ai", "把读书笔记理成一页", {link: "https://example.com/notes/chapter-3"}), O(0, 13, 40, "user", "给薄荷换了大一号的盆", {own: true}), O(1, 10, 0, "user", "还了两本书"), O(1, 16, 30, "ai", "排好下周的阅读计划"), O(3, 20, 10, "user", "学会做海盐面包"), O(34, 15, 0, "user", "把窗台收拾出来放花")];
+  const OUTL = {[ymd(0)]: "今天的你，连泥都换得很整齐。", [ymd(1)]: "两本都按时还的，记一功。"};
+  const outs = () => { const g = {}; [...OUT].sort((a, b) => a.ts - b.ts).forEach(x => (g[x.day] = g[x.day] || []).push(x)); return {ok: true, today: ymd(0), days: Object.keys(g).sort().reverse().map(d => ({day: d, items: g[d], line: OUTL[d] ? {text: OUTL[d]} : null}))}; };
   const MO = {cover: {user: PIC(2), ai: ""}, sign: {user: "晴天比较多", ai: "在"}, posts: [
     {id: "m2", who: "user", ts: NOW - 5 * H, text: "雨后的路口。", imgs: [PIC(3)], likes: [{who: "ai", ts: NOW - 4 * H}], comments: [{id: "c1", who: "ai", to: null, ts: NOW - 4 * H, text: "地上那块亮的是倒影？"}, {id: "c2", who: "user", to: "ai", ts: NOW - 4 * H + 60, text: "对，踩了一脚就没了"}]},
     {id: "m1", who: "ai", ts: NOW - 2 * D, text: "读完一本很慢的书。", imgs: [], likes: [{who: "user", ts: NOW - D}], comments: []}]};
@@ -88,7 +100,7 @@
     aifavs: () => ({items: [{ts: NOW - 26 * H, quote: msgs[0].text, msg: msgs[0], why: "第一眼看见的是叶子。"}]}),
     dates: () => ({sealed: 1, total: 2, items: [{label: "种下薄荷一周年", date: ymd(-40), letter: true}, {label: "图书馆还书", date: ymd(-6)}]}),
     memories: () => ({items: MEM}), moments: () => MO, whisper: () => WH, nest: () => NEST,
-    "nest/badge": () => ({daily: NEST.daily[0].mtime, unread: 0}), "nest/diary": () => ({diary: DIARY}),
+    "nest/badge": () => ({daily: NEST.daily[0].mtime, unread: NEST.letters.filter(l => l.who === "ai" && !l.read).length, memo: MEMO[0] ? MEMO[0].at : 0, jot: JOT[0].mtime}), "nest/memo": () => ({items: MEMO}), "nest/jot": () => ({jot: JOT}), outs, "outs/badge": () => ({ts: 0}), "nest/diary": () => ({diary: DIARY}),
     "nest/weather": () => ({here: {temp: 18, weather: "多云", is_day: 1, off: -new Date().getTimezoneOffset() / 60}}),
     "nest/sky": () => ({weather: "晴", wind: 8, rain: 0, at: NOW}),
     "nest/month": q => ({days: Object.fromEntries(Object.entries(DAYS).filter(([k]) => k.startsWith(q.get("ym"))))}),
@@ -102,7 +114,13 @@
     again: () => { const del = []; while (msgs.length && msgs[msgs.length - 1].who === "ai") del.push(msgs.pop().id); push("del", {ids: del}); answer(); return {ok: true}; },
     fav: b => { const m = msgs.find(x => x.id === b.id); if (m) { m.fav = "on" in b ? (b.on ? NOW : null) : (m.fav ? null : NOW); push("fav", {id: m.id, fav: m.fav}); } return {ok: true, fav: m && m.fav}; },
     theme: () => ({ts: Date.now() / 1000}), whisper: b => { WH.items.push({who: "user", text: b.text, at: Date.now() / 1000}); return WH; },
-    "nest/letter": b => { NEST.letters.unshift({id: "l" + Date.now(), who: "user", ts: Date.now() / 1000, text: b.text}); return {ok: true}; }, "nest/read": () => ({ok: true}),
+    "nest/letter": b => { NEST.letters.unshift({id: "l" + Date.now(), who: "user", ts: Date.now() / 1000, text: b.text}); return {ok: true}; }, "nest/read": b => { NEST.letters.forEach(l => { if (!b.id || l.id === b.id) l.read = 1; }); return {ok: true}; },
+    "nest/memo": b => { const t = Date.now() / 1000, x = {id: "b" + Math.floor(Date.now() / 100), who: "user", text: b.text, at: t, sent: 0}; if (b.act === "del") { const i = MEMO.findIndex(m => m.id === b.id); if (i >= 0) MEMO.splice(i, 1); } else if (b.re) { const m = MEMO.find(m => m.id === b.re); if (m) m.re.push(x); } else MEMO.unshift({...x, re: []}); return {ok: true, items: MEMO}; },
+    "nest/jot": b => { const x = JOT.find(j => j.name === b.name); if (x) { if (b.act === "fav") x.fav = b.on; else if (b.act === "note") x.notes.push({id: "k" + Date.now(), by: "", text: b.text, at: Date.now() / 1000}); else if (b.act === "delnote") x.notes = x.notes.filter(n => n.id !== b.id); } return {ok: true, jot: JOT}; },
+    "outs/add": b => { const m = b.msg && msgs.find(x => x.id === b.msg), ts = b.ts || Date.now() / 1000, d = new Date(ts * 1000); OUT.push({day: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`, id: "o" + Date.now(), ts, who: "user", text: (m ? m.text : b.text) || "一张图", link: b.link || "", pics: m && m.kind === "image" ? [m.file] : b.pics || [], file: b.file || null, own: false}); return outs(); },
+    "outs/edit": b => { const x = OUT.find(o => o.id === b.id); if (x) { const d = new Date((b.ts || x.ts) * 1000); Object.assign(x, {text: b.text, link: b.link, pics: b.pics, file: b.file, ts: b.ts || x.ts, day: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`}); } return outs(); },
+    "outs/del": b => { OUT = OUT.filter(o => o.id !== b.id); return outs(); },
+    "outs/img": (b, body) => ({ok: true, pic: URL.createObjectURL(body)}), "outs/file": (b, body, q) => ({ok: true, file: {name: q.get("name"), path: URL.createObjectURL(body)}}),
     "nest/diaryfav": b => { const x = DIARY.find(d => d.name === b.name); if (x) x.fav = !x.fav; return {ok: true, fav: x && x.fav}; },
     "nest/day": b => { const x = DAYS[b.d] = DAYS[b.d] || {}; if ("mood" in b) x.user_mood = b.mood; if ("line" in b) x.user_line = b.line; return {ok: true, ...day(b.d)}; },
     llm: b => { Object.assign(LLM, b.sub_model ? {sub_model: b.sub_model} : {}, b.effort ? {effort: b.effort} : {}); return {ok: true, ...LLM}; },
@@ -120,7 +138,7 @@
     if (post && typeof opt.body === "string") try { b = JSON.parse(opt.body); } catch (e) {}
     let r;
     if (post && path === "upload") { const q = new URLSearchParams(qs), k = q.get("kind"); const m = mine(k === "file" ? q.get("name") : q.get("caption") || "", {kind: k, file: opt.body instanceof Blob ? URL.createObjectURL(opt.body) : ""}); push("msg", m); answer(); r = {ok: true, msg: m}; }
-    else r = ((post ? POST : GET)[path] || (() => ({ok: true, items: [], msgs: [], data: MO})))(post ? b : new URLSearchParams(qs));
+    else r = ((post ? POST : GET)[path] || (() => ({ok: true, items: [], msgs: [], data: MO})))(post ? b : new URLSearchParams(qs), opt.body, new URLSearchParams(qs));
     return new Response(JSON.stringify(r), {status: 200, headers: {"Content-Type": "application/json"}});
   };
 })();
